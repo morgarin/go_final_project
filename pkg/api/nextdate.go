@@ -13,6 +13,12 @@ var format string = "20060102"
 func nextDayHandler(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Content-Type", "text/plain")
 
+	if req.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		w.Write([]byte("Метод не поддерживается"))
+		return
+	}
+
 	// Получение данных
 	now := req.FormValue("now")
 	date := req.FormValue("date")
@@ -38,7 +44,7 @@ func nextDayHandler(w http.ResponseWriter, req *http.Request) {
 
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	if repeat == "" {
-		return "", errors.New("Нет повторений для задачи")
+		return "", errors.New("no repeat for this task")
 	}
 
 	date, err := time.Parse(format, dstart)
@@ -48,7 +54,7 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 
 	flagAndTime := strings.Split(repeat, " ")
 	if len(flagAndTime) > 2 {
-		return "", errors.New("Неподдерживаемый формат повторений")
+		return "", errors.New("unsupported repeat format")
 	}
 
 	// В зависимости от флага ищем следующую дату повтора
@@ -59,10 +65,10 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 			return "", err
 		}
 		if d > 400 {
-			return "", errors.New("Количство дней превышает 400")
+			return "", errors.New("number of days more than 400")
 		}
 		if d < 1 {
-			return "", errors.New("Количество дней меньше 1")
+			return "", errors.New("number of days less than 1")
 		}
 		for {
 			date = date.AddDate(0, 0, d)
@@ -78,14 +84,13 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 			}
 		}
 	default:
-		return "", errors.New("Неподдерживаемый формат повторений")
+		return "", errors.New("unsupported repeat format")
 	}
 
 	return date.Format(format), nil
 }
 
 func afterNow(date, now time.Time) bool {
-	// хотел сделать так, но тест, где первая дата - сегодня не проходит return date.After(now)
-
-	return date.Format("20060102") > now.Format("20060102")
+	return date.After(now)
+	// return date.Format(format) > now.Format(format) старая версия
 }

@@ -2,15 +2,16 @@ package api
 
 import (
 	"encoding/json"
-	"go_final_project/pkg/db"
+	"log"
 	"net/http"
 	"time"
+
+	"go_final_project/pkg/db"
 )
 
 // POST
 type AddTaskResponse struct {
-	ID    int64  `json:"id,omitempty"`
-	Error string `json:"error,omitempty"`
+	ID int64 `json:"id,omitempty"`
 }
 
 // GET by ID
@@ -20,11 +21,10 @@ type GetByIdResponse struct {
 	Title   string `json:"title,omitempty"`
 	Comment string `json:"comment,omitempty"`
 	Repeat  string `json:"repeat,omitempty"`
-	Error   string `json:"error,omitempty"`
 }
 
-// PUT
-type UpdateTaskResponce struct {
+// Error
+type ErrorResponce struct {
 	Error string `json:"error,omitempty"`
 }
 
@@ -35,14 +35,17 @@ func handlePostTask(w http.ResponseWriter, req *http.Request) {
 	err := json.NewDecoder(req.Body).Decode(&r)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Ошибка десериализации JSON"})
+		err := json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка десериализации JSON"})
+		if err != nil {
+			log.Println("Не удалось вернуть ошибку:", err)
+		}
 		return
 	}
 
 	// Проверка на пустой title
 	if r.Title == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Нет заголовка задачи"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Нет заголовка задачи"})
 		return
 	}
 
@@ -56,7 +59,7 @@ func handlePostTask(w http.ResponseWriter, req *http.Request) {
 		date, err := time.Parse(format, r.Date)
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(AddTaskResponse{Error: "Дата не в формате 20060102"})
+			json.NewEncoder(w).Encode(ErrorResponce{Error: "Дата не в формате 20060102"})
 			return
 		}
 		if afterNow(now, date) {
@@ -68,7 +71,7 @@ func handlePostTask(w http.ResponseWriter, req *http.Request) {
 				nextDate, err := NextDate(now, r.Date, r.Repeat)
 				if err != nil {
 					w.WriteHeader(http.StatusBadRequest)
-					json.NewEncoder(w).Encode(AddTaskResponse{Error: err.Error()})
+					json.NewEncoder(w).Encode(ErrorResponce{Error: err.Error()})
 					return
 				}
 				r.Date = nextDate
@@ -80,7 +83,7 @@ func handlePostTask(w http.ResponseWriter, req *http.Request) {
 	id, err := db.AddTask(&r)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Ошибка добавления задачи в БД"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка добавления задачи в БД"})
 		return
 	}
 
@@ -95,14 +98,14 @@ func handlePutTask(w http.ResponseWriter, req *http.Request) {
 	err := json.NewDecoder(req.Body).Decode(&r)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Ошибка десериализации JSON"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка десериализации JSON"})
 		return
 	}
 
 	// Проверка на пустой title
 	if r.Title == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Нет заголовка задачи"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Нет заголовка задачи"})
 		return
 	}
 
@@ -116,7 +119,7 @@ func handlePutTask(w http.ResponseWriter, req *http.Request) {
 		date, err := time.Parse(format, r.Date)
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Дата не в формате 20060102"})
+			json.NewEncoder(w).Encode(ErrorResponce{Error: "Дата не в формате 20060102"})
 			return
 		}
 		if afterNow(now, date) {
@@ -128,7 +131,7 @@ func handlePutTask(w http.ResponseWriter, req *http.Request) {
 				nextDate, err := NextDate(now, r.Date, r.Repeat)
 				if err != nil {
 					w.WriteHeader(http.StatusBadRequest)
-					json.NewEncoder(w).Encode(UpdateTaskResponce{Error: err.Error()})
+					json.NewEncoder(w).Encode(ErrorResponce{Error: err.Error()})
 					return
 				}
 				r.Date = nextDate
@@ -140,12 +143,12 @@ func handlePutTask(w http.ResponseWriter, req *http.Request) {
 	err = db.UpdateTask(&r)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Ошибка добавления задачи в БД"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка добавления задачи в БД"})
 		return
 	}
 
 	// Ответ
-	json.NewEncoder(w).Encode(UpdateTaskResponce{})
+	json.NewEncoder(w).Encode(ErrorResponce{})
 }
 
 // Возвращает все параментры задачи по id
@@ -157,12 +160,12 @@ func handleGetSingleTask(w http.ResponseWriter, req *http.Request) {
 	task, err := db.GetTask(id)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(GetByIdResponse{Error: "Ошибка получения задачи из БД"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка получения задачи из БД"})
 		return
 	}
 	if task == nil {
 		//w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(GetByIdResponse{Error: "Задача не найдена"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Задача не найдена"})
 		return
 	}
 
@@ -183,7 +186,7 @@ func handleDelete(w http.ResponseWriter, req *http.Request) {
 	id := req.URL.Query().Get("id")
 	if id == "" {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "id задачи не указан"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "id задачи не указан"})
 		return
 	}
 
@@ -191,12 +194,12 @@ func handleDelete(w http.ResponseWriter, req *http.Request) {
 	task, err := db.GetTask(id)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Ошибка проверки задачи"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка проверки задачи"})
 		return
 	}
 	if task == nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Задача не найдена"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Задача не найдена"})
 		return
 	}
 
@@ -204,8 +207,8 @@ func handleDelete(w http.ResponseWriter, req *http.Request) {
 	err = db.DeleteTask(id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Не удалось удалить задачу"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Не удалось удалить задачу"})
 		return
 	}
-	json.NewEncoder(w).Encode(UpdateTaskResponce{})
+	json.NewEncoder(w).Encode(ErrorResponce{})
 }

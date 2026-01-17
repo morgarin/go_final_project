@@ -17,16 +17,28 @@ func AddTask(task *Task) (int64, error) {
 	query := `INSERT INTO scheduler (date, title, comment, repeat) 
 	          VALUES (?, ?, ?, ?)`
 	res, err := db.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
-	if err == nil {
-		id, err = res.LastInsertId()
+	// По поводу ошибки - согласен, это код из учебника, я решил, что если не написано, то не стоит его
+	// править :)
+	if err != nil {
+		return 0, err
 	}
+
+	id, err = res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
 	return id, err
 }
 
-// Получение 25 задач из БД
+// Получение 10 задач из БД
 func GetTasks() ([]Task, error) {
-	query := `SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date ASC`
+	query := `SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date ASC LIMIT 10`
 	rows, err := db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+
 	defer rows.Close()
 	var tasks []Task
 	for rows.Next() {
@@ -37,6 +49,12 @@ func GetTasks() ([]Task, error) {
 		}
 		tasks = append(tasks, t)
 	}
+
+	// Обработка ошибки rows
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
 	return tasks, err
 }
 

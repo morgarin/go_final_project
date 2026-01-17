@@ -2,9 +2,10 @@ package api
 
 import (
 	"encoding/json"
-	"go_final_project/pkg/db"
 	"net/http"
 	"time"
+
+	"go_final_project/pkg/db"
 )
 
 func handleTaskDone(w http.ResponseWriter, req *http.Request) {
@@ -14,7 +15,7 @@ func handleTaskDone(w http.ResponseWriter, req *http.Request) {
 	id := req.URL.Query().Get("id")
 	if id == "" {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "id задачи не указан"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "id задачи не указан"})
 		return
 	}
 
@@ -22,12 +23,12 @@ func handleTaskDone(w http.ResponseWriter, req *http.Request) {
 	task, err := db.GetTask(id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Ошибка получения задачи из БД"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Ошибка получения задачи из БД"})
 		return
 	}
 	if task == nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Задача не найдена"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Задача не найдена"})
 		return
 	}
 
@@ -36,10 +37,10 @@ func handleTaskDone(w http.ResponseWriter, req *http.Request) {
 		err = db.DeleteTask(id)
 		if err != nil {
 			w.WriteHeader(http.StatusNotFound)
-			json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Не удалось удалить задачу"})
+			json.NewEncoder(w).Encode(ErrorResponce{Error: "Не удалось удалить задачу"})
 			return
 		}
-		json.NewEncoder(w).Encode(UpdateTaskResponce{})
+		json.NewEncoder(w).Encode(ErrorResponce{})
 		return
 	}
 
@@ -49,7 +50,7 @@ func handleTaskDone(w http.ResponseWriter, req *http.Request) {
 		next, err := NextDate(now, task.Date, task.Repeat)
 		if err != nil {
 			w.WriteHeader(http.StatusNotFound)
-			json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Не удалось получить следующую дату"})
+			json.NewEncoder(w).Encode(ErrorResponce{Error: "Не удалось получить следующую дату"})
 			return
 		}
 
@@ -57,9 +58,9 @@ func handleTaskDone(w http.ResponseWriter, req *http.Request) {
 		err = db.UpdateDate(next, id)
 		if err != nil {
 			w.WriteHeader(http.StatusNotFound)
-			json.NewEncoder(w).Encode(UpdateTaskResponce{Error: "Не удалось обновить дату задачи"})
+			json.NewEncoder(w).Encode(ErrorResponce{Error: "Не удалось обновить дату задачи"})
 			return
 		}
-		json.NewEncoder(w).Encode(UpdateTaskResponce{})
+		json.NewEncoder(w).Encode(ErrorResponce{})
 	}
 }

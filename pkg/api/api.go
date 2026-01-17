@@ -20,13 +20,8 @@ func taskHandler(w http.ResponseWriter, req *http.Request) {
 		// Добавление задачи
 		handlePostTask(w, req)
 	case http.MethodGet:
-		if req.URL.Query().Get("id") != "" {
-			// Достать одну задачу по id
-			handleGetSingleTask(w, req)
-		} else {
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(GetByIdResponse{Error: "Не указан id задачи"})
-		}
+		// Достать одну задачу по id
+		handleGetSingleTask(w, req)
 	case http.MethodPut:
 		// Сохранение задачи после изменений
 		handlePutTask(w, req)
@@ -36,7 +31,7 @@ func taskHandler(w http.ResponseWriter, req *http.Request) {
 	default:
 		// Ошибка если метод не реализован
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Метод не поддерживается"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Метод не поддерживается"})
 	}
 }
 
@@ -47,7 +42,7 @@ func tasksHandler(w http.ResponseWriter, req *http.Request) {
 	} else {
 		// Ошибка если метод не реализован
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Метод не поддерживается"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Метод не поддерживается"})
 	}
 }
 
@@ -58,6 +53,6 @@ func doneHandler(w http.ResponseWriter, req *http.Request) {
 	} else {
 		// Ошибка если метод не реализован
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(AddTaskResponse{Error: "Метод не поддерживается"})
+		json.NewEncoder(w).Encode(ErrorResponce{Error: "Метод не поддерживается"})
 	}
 }

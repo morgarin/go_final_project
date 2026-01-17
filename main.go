@@ -1,11 +1,12 @@
 package main
 
 import (
-	"go_final_project/pkg/db"
-	. "go_final_project/pkg/server"
 	"log"
 
 	_ "modernc.org/sqlite"
+
+	"go_final_project/pkg/db"
+	"go_final_project/pkg/server"
 )
 
 func main() {
@@ -18,6 +19,6 @@ func main() {
 	defer db.Close()
 
 	// Запуск сервера
-	StartServer()
+	server.StartServer()
 
 }

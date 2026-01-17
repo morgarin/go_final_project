@@ -2,10 +2,11 @@ package api
 
 import (
 	"encoding/json"
-	"go_final_project/pkg/db"
 	"net/http"
 	"slices"
 	"strconv"
+
+	"go_final_project/pkg/db"
 )
 
 // GET
